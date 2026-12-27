@@ -1,4 +1,4 @@
-export type Platform = 'Steam' | 'Fightcade' | 'MAME'
+export type Platform = 'Steam' | 'Fightcade' | 'MAME' | 'Custom'
 
 export interface Game {
   id: string

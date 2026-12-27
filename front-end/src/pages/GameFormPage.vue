@@ -22,12 +22,13 @@ const bannerSourceUrl = ref('')
 const coverData = ref('')
 const bannerData = ref('')
 
-const platforms: Platform[] = ['Steam', 'Fightcade', 'MAME']
+const platforms: Platform[] = ['Steam', 'Fightcade', 'MAME', 'Custom']
 
 const platformLabels: Record<Platform, { label: string; placeholder: string }> = {
   Steam: { label: 'App ID', placeholder: 'Search Steam games…' },
   Fightcade: { label: 'Game ID', placeholder: 'Search Fightcade games…' },
   MAME: { label: 'Driver Name', placeholder: 'Search MAME games…' },
+  Custom: { label: 'Command', placeholder: 'e.g. /path/to/game --fullscreen' },
 }
 
 const currentLabel = computed(() => platformLabels[platform.value])
@@ -114,7 +115,15 @@ async function save() {
 
         <label>
           {{ currentLabel.label }}
+          <input
+            v-if="platform === 'Custom'"
+            v-model="platformId"
+            type="text"
+            :placeholder="currentLabel.placeholder"
+            required
+          >
           <PlatformGameSearch
+            v-else
             :key="platform"
             v-model="platformId"
             :search="searchFn"

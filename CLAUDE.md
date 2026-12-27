@@ -30,7 +30,7 @@ KWin (Wayland + XWayland) ── app-session.sh ─┬─ steam -silent
 ## Kiosk Configuration (Bazzite)
 
 Full guide: `KIOSK_SETUP.md`. Summary:
-- Minimal KWin session, not a full Plasma desktop. Three scripts in `/var/home/arcade/`: `session-launcher.sh` (dbus-run-session) → `session-launcher-inner.sh` (`kwin_wayland --drm --xwayland --exit-with-session=app-session.sh`) → `app-session.sh` (starts Steam silently, back-end, then the Tauri binary; cleans up on exit).
+- Minimal KWin session, not a full Plasma desktop. Three scripts in `/var/home/arcade/`: `session-launcher.sh` (exports user D-Bus address) → `session-launcher-inner.sh` (`kwin_wayland --drm --xwayland --exit-with-session=app-session.sh`) → `app-session.sh` (starts Steam silently, back-end, then the Tauri binary; cleans up on exit).
 - Never start the back-end before KWin: Steam needs XWayland's `DISPLAY`/`XAUTHORITY`.
 - `/usr` is immutable, so the Wayland session entry (`arcade.desktop`) and the Plymouth theme are packaged as RPMs (built in a toolbox container) and layered with `rpm-ostree install`. Then enable autologin (not relogin) for the Arcade Champion session in Plasma Login settings.
 - Cursor: KWin's Hide Cursor effect (`kwriteconfig6`, 10 s inactivity) complements the front-end's `cursor: none`.

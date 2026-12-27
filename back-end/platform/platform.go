@@ -25,6 +25,8 @@ func Get(platformName string, db *database.DB) Platform {
 		return Fightcade{db: db}
 	case "MAME":
 		return Mame{db: db}
+	case "Custom":
+		return Custom{}
 	}
 	return nil
 }

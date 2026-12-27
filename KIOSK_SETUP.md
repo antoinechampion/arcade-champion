@@ -4,7 +4,7 @@ This guide assume we’re using Linux Bazzite with KDE, Wayland, and Plasma
 
 ## Launcher Scripts
 
-Use three scripts: one outer script to create the DBus session, one compositor script to start KWin and XWayland, and one app-session script that KWin launches after the display environment is ready.
+Use three scripts: one outer script to export the user DBus session address, one compositor script to start KWin and XWayland, and one app-session script that KWin launches after the display environment is ready.
 
 ### `/var/home/arcade/session-launcher.sh`
 
@@ -12,7 +12,8 @@ Use three scripts: one outer script to create the DBus session, one compositor s
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec dbus-run-session -- /var/home/arcade/session-launcher-inner.sh
+export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
+exec /var/home/arcade/session-launcher-inner.sh
 ```
 
 Holding the **Home button of any gamepad for 2 seconds** logs the session out (`loginctl terminate-session`), which kills the running game and everything else. Enable **autologin and relogin** in Plasma Login settings so the kiosk comes back by itself. To debug, switch to a TTY (`Ctrl+Alt+F3`), log in and run `startplasma-wayland`, or use SSH.
