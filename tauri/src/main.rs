@@ -26,10 +26,13 @@ fn main() {
             Ok(())
         })
         // Shown once the front-end has hidden the cursor: WebKit picks the cursor when the window
-        // appears under the pointer, and otherwise only on mouse moves.
+        // appears under the pointer, and otherwise only on mouse moves. The blank window cursor
+        // covers the moment before WebKit picks one (set after show: no-op on a hidden window).
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
-                let _ = webview.window().show();
+                let window = webview.window();
+                let _ = window.show();
+                let _ = window.set_cursor_visible(false);
             }
         })
         .run(tauri::generate_context!())
