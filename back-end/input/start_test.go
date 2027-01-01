@@ -34,20 +34,33 @@ func run(t *testing.T, events ...[]byte) bool {
 	}
 }
 
-func TestHomeHeldTriggers(t *testing.T) {
-	if !run(t, event(evKey, btnMode, 1)) {
-		t.Fatal("expected onHold after holding Home")
+func TestStartAndSelectHeldTriggers(t *testing.T) {
+	if !run(t, event(evKey, btnStart, 1), event(evKey, btnSelect, 1)) {
+		t.Fatal("expected onHold after holding Start + Select")
 	}
 }
 
-func TestHomeTapDoesNotTrigger(t *testing.T) {
-	if run(t, event(evKey, btnMode, 1), event(evKey, btnMode, 0)) {
-		t.Fatal("release before hold duration must not trigger")
+func TestSingleButtonDoesNotTrigger(t *testing.T) {
+	if run(t, event(evKey, btnStart, 1)) {
+		t.Fatal("Start alone must not trigger")
+	}
+	if run(t, event(evKey, btnSelect, 1)) {
+		t.Fatal("Select alone must not trigger")
+	}
+}
+
+func TestReleaseBeforeHoldDoesNotTrigger(t *testing.T) {
+	if run(t,
+		event(evKey, btnStart, 1),
+		event(evKey, btnSelect, 1),
+		event(evKey, btnSelect, 0),
+	) {
+		t.Fatal("releasing either button before hold duration must not trigger")
 	}
 }
 
 func TestOtherButtonsIgnored(t *testing.T) {
-	if run(t, event(evKey, 304, 1), event(evKey, 304, 1)) {
-		t.Fatal("non-Home button must not trigger")
+	if run(t, event(evKey, 316, 1), event(evKey, 304, 1)) {
+		t.Fatal("other buttons (including former Home button) must not trigger")
 	}
 }

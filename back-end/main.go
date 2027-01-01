@@ -28,7 +28,7 @@ func cors(next http.Handler) http.Handler {
 
 // logout ends the whole login session, killing any running game. Relogin brings the kiosk back.
 func logout() {
-	log.Print("[reset] Home held, logging out")
+	log.Print("[reset] Start+Select held, logging out")
 	exec.Command("loginctl", "terminate-session", os.Getenv("XDG_SESSION_ID")).Run()
 }
 
@@ -64,7 +64,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	input.WatchHomeHold(2*time.Second, logout)
+	input.WatchStartSelectHold(5*time.Second, logout)
 
 	r := mux.NewRouter()
 	r.HandleFunc("/api/games/recent", handlers.RecentlyPlayedHandler(db)).
