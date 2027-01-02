@@ -8,7 +8,8 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
+	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -26,10 +27,17 @@ func cors(next http.Handler) http.Handler {
 	})
 }
 
-// logout ends the whole login session, killing any running game. Relogin brings the kiosk back.
-func logout() {
-	log.Print("[reset] Start+Select held, logging out")
-	exec.Command("loginctl", "terminate-session", os.Getenv("XDG_SESSION_ID")).Run()
+func restartKiosk() {
+	pid, err := strconv.Atoi(os.Getenv("ARCADE_KIOSK_SUPERVISOR_PID"))
+	if err != nil || pid <= 1 {
+		log.Print("[reset] no kiosk supervisor configured")
+		return
+	}
+	if err := syscall.Kill(pid, syscall.SIGUSR1); err != nil {
+		log.Printf("[reset] could not request kiosk restart: %v", err)
+		return
+	}
+	log.Print("[reset] Start+Select held, requested kiosk restart")
 }
 
 func main() {
@@ -64,7 +72,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	input.WatchStartSelectHold(5*time.Second, logout)
+	input.WatchStartSelectHold(5*time.Second, restartKiosk)
 
 	r := mux.NewRouter()
 	r.HandleFunc("/api/games/recent", handlers.RecentlyPlayedHandler(db)).

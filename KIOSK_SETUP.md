@@ -16,7 +16,7 @@ export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)
 exec /var/home/arcade/session-launcher-inner.sh
 ```
 
-Holding **Start + Select on a gamepad for 5 seconds** logs the session out (`loginctl terminate-session`), which kills the running game and everything else. Enable **autologin and relogin** in Plasma Login settings so the kiosk comes back by itself. To debug, switch to a TTY (`Ctrl+Alt+F3`), log in and run `startplasma-wayland`, or use SSH.
+Holding **Start + Select on a gamepad for 5 seconds** stops the running game and restarts the kiosk apps without leaving the KWin session. **Ctrl+Shift+Delete** still exits to the Plasma login screen. To debug, switch to a TTY (`Ctrl+Alt+F3`), log in and run `startplasma-wayland`, or use SSH.
 
 The back-end reads the gamepad from `/dev/input/event*` (the front-end gets no gamepad events while a game has focus), so the `arcade` user must be in the `input` group:
 
@@ -52,6 +52,8 @@ Do not start the back-end before `kwin_wayland`. Processes started before KWin c
 
 ### `/var/home/arcade/app-session.sh`
 
+Save the following script as `/var/home/arcade/app-session.sh`, replacing the existing file when upgrading:
+
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -59,21 +61,46 @@ set -euo pipefail
 BACKEND=/var/home/arcade/arcade-champion/back-end/back-end
 FRONTEND=/var/home/arcade/arcade-champion/tauri/target/release/arcade-champion
 
-steam -silent -noverifyfiles &
+if [[ ${1:-} == --run ]]; then
+  steam -silent -noverifyfiles &
+  "$BACKEND" &
+  exec "$FRONTEND"
+fi
 
-"$BACKEND" &
-backend_pid=$!
-
-cleanup() {
-  kill "$backend_pid" 2>/dev/null || true
-  wait "$backend_pid" 2>/dev/null || true
-  steam -shutdown >/dev/null 2>&1 || true
+export ARCADE_KIOSK_SUPERVISOR_PID=$$
+stop_flatpaks() {
+  local instances instance
+  command -v flatpak >/dev/null || return 0
+  instances=$(flatpak ps --columns=instance) || return 0
+  while read -r instance; do
+    [[ -n "$instance" ]] || continue
+    flatpak kill "$instance" || true
+  done <<< "$instances"
 }
 
-trap cleanup EXIT INT TERM
+scope=arcade-kiosk-$$.scope
+restart=0
+trap 'restart=1' USR1
+trap 'exit 0' INT TERM
+trap 'systemctl --user stop "$scope" || true' EXIT
 
-"$FRONTEND"
+while true; do
+  restart=0
+  systemd-run --user --scope --unit="$scope" -- /bin/bash "$0" --run &
+  runner=$!
+  status=0
+  wait "$runner" || status=$?
+  if (( ! restart )); then
+    exit "$status"
+  fi
+
+  systemctl --user stop "$scope"
+  wait "$runner" 2>/dev/null || true
+  stop_flatpaks
+done
 ```
+
+The launcher uses a systemd user scope to group Steam, the back-end, the front-end, and their game processes. A gamepad restart stops the scope and closes all running Flatpak apps for the current user, including apps unrelated to the kiosk, before starting a fresh kiosk. A normal front-end exit instead ends the launcher, allowing KWin to return to the login screen.
 
 KWin starts this script only after the Wayland and XWayland displays are available. Both the back-end and front-end therefore inherit the same `WAYLAND_DISPLAY`, `DISPLAY`, `XAUTHORITY`, and DBus session values. Games launched by the back-end inherit them in turn.
 
